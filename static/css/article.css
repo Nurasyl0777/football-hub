@@ -1,0 +1,2 @@
+/* Detail-page media is never cropped: the whole uploaded image remains visible. */
+.article-image{display:block;width:100%;height:auto;max-height:none;object-fit:contain;background:var(--pale)}

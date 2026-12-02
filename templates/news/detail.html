@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}{{ article.title }} — FOOTBALL HUB{% endblock %}
+{% block content %}<div class="container article-page"><a class="back-link" href="{% url 'news:home' %}">← Барлық жаңалықтар</a><article><span class="category-label">{{ article.category.name }}</span><h1>{{ article.title }}</h1><p class="meta">{{ article.author }} · {{ article.published_at|date:'d.m.Y, H:i' }}</p>{% if article.image %}<img class="article-image" src="{{ article.image.url }}" alt="{{ article.title }}">{% endif %}<div class="article-content">{{ article.content|linebreaks }}</div></article></div>{% endblock %}

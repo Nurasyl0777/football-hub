@@ -1,0 +1,22 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      DJANGO_DB_PATH: /app/data/db.sqlite3
+    ports:
+      - "8000:8000"
+    volumes:
+      # Keep the existing SQLite database file between container restarts.
+      - ./db.sqlite3:/app/data/db.sqlite3
+      # Keep all uploaded news images on the host.
+      - ./media:/app/media
+      # Shared named volume: initialized from image staticfiles and reusable by Nginx.
+      - staticfiles:/app/staticfiles
+    restart: unless-stopped
+
+volumes:
+  staticfiles:
