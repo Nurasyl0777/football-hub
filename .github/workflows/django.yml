@@ -1,11 +1,11 @@
 
-name: FOOTBALL HUB CI
+name: FOOTBALL HUB CI/CD
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   test:
@@ -45,3 +45,47 @@ jobs:
         env:
           DJANGO_DEBUG: "True"
         run: python manage.py test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Configure SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Copy project to server
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "mkdir -p ~/football_hub"
+
+          rsync -az \
+            --exclude='.git/' \
+            --exclude='.env' \
+            --exclude='db.sqlite3' \
+            --exclude='media/' \
+            --exclude='staticfiles/' \
+            --exclude='__pycache__/' \
+            --exclude='.venv/' \
+            -e "ssh -o StrictHostKeyChecking=accept-new" \
+            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/football_hub/
+
+      - name: Deploy application
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ~/football_hub &&
+             docker compose up -d --build &&
+             docker compose exec -T web python manage.py migrate --noinput"
